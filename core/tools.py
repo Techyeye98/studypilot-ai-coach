@@ -1,9 +1,9 @@
-"""Tool registry: the functions agents are allowed to call. Every call is written to the audit log,
-so the Agent Log page shows exactly which tool an agent used, with what input (tool-use + transparency)."""
+"""Tool registry: the only functions agents may call to reach the notes, the calendar and the memory.
+Each agent has an allow-list (least privilege): an agent that asks for a tool outside its list is refused.
+Every call is written to the audit log, so the Safety & Log page shows which agent used which tool, with what input."""
 from datetime import date
 
 from core import audit
-from core.config import ALLOW_WEB_SEARCH
 from memory import memory_manager as mem
 from tools.retriever import get_index
 
@@ -14,6 +14,10 @@ def search_notes(query: str, k: int = 4) -> list:
 
 def list_topics() -> list:
     return get_index().topics()
+
+
+def topic_notes(topic: str) -> str:
+    return get_index().topic_text(topic)
 
 
 def days_left(exam_date: str, today: str = "") -> int:
@@ -29,29 +33,44 @@ def past_lessons(topic: str) -> list:
     return [r["lesson"] for r in mem.reflections(topic, limit=3)]
 
 
-def web_search(query: str) -> str:
-    if not ALLOW_WEB_SEARCH:
-        return "Web search is turned off (ALLOW_WEB_SEARCH=false). The coach only uses your notes."
-    try:
-        from ddgs import DDGS
-        return "\n".join(r["body"] for r in DDGS().text(query, max_results=3))
-    except Exception as e:
-        return f"Web search failed: {e}"
+def save_attempt(topic: str, score: int, total: int, mistakes: list) -> int:
+    mem.save_attempt(topic, score, total, mistakes)
+    return score
+
+
+def save_lesson(topic: str, lesson: str) -> str:
+    mem.add_reflection(topic, lesson)
+    return lesson
 
 
 TOOLS = {
     "search_notes": (search_notes, "Find note chunks relevant to a question (RAG)"),
     "list_topics": (list_topics, "List topic headings found in the notes"),
+    "topic_notes": (topic_notes, "All note text of one topic"),
     "days_left": (days_left, "Days between today and the exam date"),
     "topic_mastery": (topic_mastery, "Mastery 0-1 per topic from past quiz attempts"),
-    "past_lessons": (past_lessons, "Lessons the coach wrote after earlier mistakes on a topic"),
-    "web_search": (web_search, "Optional web search for extra examples (off by default)"),
+    "past_lessons": (past_lessons, "Lessons the Critic wrote after earlier mistakes on a topic"),
+    "save_attempt": (save_attempt, "Store a graded quiz attempt in episodic memory"),
+    "save_lesson": (save_lesson, "Store a Critic lesson (reflection) in memory"),
+}
+
+ALLOWED = {
+    "planner": {"list_topics", "days_left", "topic_mastery"},
+    "tutor": {"search_notes", "past_lessons"},
+    "quiz": {"topic_notes", "past_lessons", "save_attempt"},
+    "critic": {"save_lesson"},
 }
 
 
+class ToolNotAllowed(PermissionError):
+    pass
+
+
 def use(name: str, agent: str, **kwargs):
-    fn = TOOLS[name][0]
-    result = fn(**kwargs)
+    if name not in ALLOWED.get(agent, set()):
+        audit.log("tool_denied", agent, tool=name)
+        raise ToolNotAllowed(f"Agent '{agent}' is not allowed to use tool '{name}'")
+    result = TOOLS[name][0](**kwargs)
     size = len(result) if isinstance(result, (list, dict, str)) else result
     audit.log("tool_call", agent, tool=name, args=kwargs, result=size)
     return result

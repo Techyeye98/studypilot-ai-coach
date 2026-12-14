@@ -5,21 +5,22 @@ import streamlit as st
 import ui
 from common import days_left, go, greeting, nice_date, plan, progress_counts, status_chips, today_items
 from core import llm
+from core.tools import ALLOWED
 from memory import memory_manager as mem
 
 AGENTS = [
     ("event_note", "Planner", "Breaks your goal into a day-wise plan and re-plans after every quiz.",
-     ["list_topics", "days_left", "topic_mastery"]),
+     sorted(ALLOWED["planner"])),
     ("school", "Tutor", "Teaches each topic only from your notes and cites the page of every fact.",
-     ["search_notes", "past_lessons"]),
+     sorted(ALLOWED["tutor"])),
     ("fact_check", "Critic", "Scores every lesson before you see it and makes the Tutor rewrite weak ones.",
-     ["grounding_check", "llm_judge"]),
+     sorted(ALLOWED["critic"]) + ["grounding check"]),
     ("quiz", "Quiz Master", "Writes MCQs from the notes, checks your answers and finds weak spots.",
-     ["topic_text", "grade"]),
-    ("neurology", "Memory", "Remembers scores, mistakes and lessons across days (SQLite + vector index).",
-     ["episodic_db", "notes_index"]),
+     sorted(ALLOWED["quiz"])),
+    ("neurology", "Memory", "Remembers scores, mistakes and lessons across days (SQLite + notes index).",
+     ["coach.db", "notes index"]),
     ("shield", "Safety Guard", "Blocks harmful or cheating requests, watches wellbeing and stops runaway loops.",
-     ["check_request", "step_budget"]),
+     ["rule check", "step budget"]),
 ]
 
 
@@ -39,7 +40,7 @@ def page():
             "reflect on mistakes and adapt the plan on their own.", status_chips(), side)
 
     avg = round(sum(m.values()) / len(m) * 100) if m else 0
-    weak = [t for t, v in m.items() if v < 0.6]
+    weak = [t for t, _ in mem.weak_topics()]
     done, total = progress_counts(p)
     ui.stats([("donut_large", "Overall mastery", f"{avg}<small>%</small>", f"across {len(m)} topics tried", avg),
               ("task_alt", "Topics learned", f"{done}<small>/ {total or '-'}</small>", "in the current plan",
@@ -53,9 +54,10 @@ def page():
         if p:
             ui.session_rows(today_items(p))
             c1, c2 = st.columns(2)
-            if c1.button("Start autopilot session", type="primary", icon=":material/play_arrow:", use_container_width=True):
+            if c1.button("Start autopilot session", type="primary", icon=":material/play_arrow:", width="stretch"):
+                st.session_state["ap_autostart"] = True      # the Autopilot page starts the run on arrival
                 go("autopilot")
-            if c2.button("Open full plan", icon=":material/calendar_month:", use_container_width=True):
+            if c2.button("Open full plan", icon=":material/calendar_month:", width="stretch"):
                 go("plan")
         else:
             st.markdown('<div class="sub">No plan yet. Tell the coach your goal and exam date to begin.</div>',
@@ -65,7 +67,7 @@ def page():
     with right, ui.card("weak"):
         ui.title("psychology", "What the coach remembers", "Weak topics and the latest lesson from memory.")
         if weak:
-            for t in sorted(weak, key=m.get)[:4]:
+            for t in weak[:4]:
                 st.markdown(f'<div class="row"><span class="kind revise">{int(m[t] * 100)}%</span>'
                             f'<span class="t">{ui.e(t)}</span></div>', unsafe_allow_html=True)
         else:
@@ -79,7 +81,7 @@ def page():
 
     ui.section("The autonomous loop", "Every session runs this cycle by itself. You only answer the quiz.")
     ui.loop(done=("Goal", "Plan", "Execute", "Reflect") if atts else ())
-    ui.section("Meet your agent team", "Each agent has one job and a small set of tools it is allowed to use.")
+    ui.section("Meet your agent team", "Each agent has one job. The tags show the tools it is allowed to call.")
     cards = "".join(f'<div class="agent"><div class="top"><div class="ic">{ui.icon(ic)}</div><div class="no">0{i}</div></div>'
                     f'<div class="nm">{nm}</div><div class="ds">{ds}</div><div class="tools">'
                     + "".join(f"<span>{t}</span>" for t in tools) + "</div></div>"

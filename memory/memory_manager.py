@@ -5,7 +5,9 @@
 Semantic memory (the notes) lives in tools/retriever.py."""
 import json
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime
+from pathlib import Path
 
 from core.config import EPISODIC_DB
 
@@ -17,10 +19,18 @@ CREATE TABLE IF NOT EXISTS plans(id INTEGER PRIMARY KEY, ts TEXT, reason TEXT, p
 """
 
 
+@contextmanager
 def _con(path=EPISODIC_DB):
+    """Open, create tables if needed, commit on success and always close (no locked file on Windows)."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(str(path))
-    con.executescript(SCHEMA)
-    return con
+    try:
+        con.executescript(SCHEMA)
+        yield con
+        con.commit()
+    finally:
+        con.close()
 
 
 def _now():
@@ -55,11 +65,8 @@ def mastery(path=EPISODIC_DB) -> dict:
 
 
 def weak_topics(threshold=0.6, path=EPISODIC_DB):
-    """Topics whose average score is below the threshold, weakest first."""
-    with _con(path) as con:
-        rows = con.execute("""SELECT topic, AVG(score * 1.0 / total) AS avg FROM attempts
-                              GROUP BY topic HAVING avg < ? ORDER BY avg""", (threshold,)).fetchall()
-    return [(t, round(a, 2)) for t, a in rows]
+    """Topics whose mastery is below the threshold, weakest first: [(topic, mastery), ...]."""
+    return sorted(((t, m) for t, m in mastery(path).items() if m < threshold), key=lambda x: x[1])
 
 
 def add_reflection(topic, lesson, path=EPISODIC_DB):

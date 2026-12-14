@@ -20,7 +20,6 @@ MAX_TUTOR_RETRIES = int(os.getenv("MAX_TUTOR_RETRIES", 2))  # how many rewrites 
 MAX_HOURS_PER_DAY = 8                                       # wellbeing cap used by the Planner
 RAG_BACKEND = os.getenv("RAG_BACKEND", "tfidf").lower()     # tfidf (no setup) | chroma (needs nomic-embed-text)
 EMBED_MODEL = os.getenv("EMBED_MODEL", "nomic-embed-text")
-ALLOW_WEB_SEARCH = os.getenv("ALLOW_WEB_SEARCH", "false").lower() == "true"
 
 NOTES_DIR = ROOT / "knowledge" / "notes"
 CHROMA_DIR = ROOT / "knowledge" / "chroma_db"

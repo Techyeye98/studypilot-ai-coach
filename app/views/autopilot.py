@@ -62,15 +62,16 @@ def page():
 
     c1, c2 = st.columns([1, 3])
     running = bool(nxt)
+    autostart = ss.pop("ap_autostart", False) and not running
     if c1.button("Run next session" if vals else "Start session", type="primary", icon=":material/play_arrow:",
-                 disabled=running, use_container_width=True):
+                 disabled=running, width="stretch") or autostart:
         ss["ap_thread"] = str(uuid.uuid4())
         ss.pop("ap_box", None)
         with st.status("Agents are working...", expanded=True) as s:
             _stream({"goal": p["goal"], "plan": p}, st.empty())
             s.update(label="Lesson ready, quiz waiting for you", state="complete", expanded=False)
         st.rerun()
-    if running and c1.button("Abandon this session", icon=":material/close:", use_container_width=True):
+    if running and c1.button("Abandon this session", icon=":material/close:", width="stretch"):
         ss.pop("ap_thread", None)
         st.rerun()
     if vals:
@@ -123,8 +124,11 @@ def _quiz(vals):
             picks = [st.radio(f"**Q{i}.** {x['q']}", x["options"], index=None, key=f"aq{i}")
                      for i, x in enumerate(q["questions"], 1)]
             sent = st.form_submit_button("Submit answers", type="primary", icon=":material/send:")
-    if sent:
-        answers = [x["options"].index(a) if a is not None else None for x, a in zip(q["questions"], picks)]
+    if sent and None in picks:
+        ui.alert(f"Please answer all {len(picks)} questions before you submit. "
+                 f"{picks.count(None)} still open.", ic="error")
+    elif sent:
+        answers = [x["options"].index(a) for x, a in zip(q["questions"], picks)]
         get_graph().update_state(_cfg(), {"answers": answers})
         with st.status("Grading, reflecting and re-planning...", expanded=True) as s:
             _stream(None, st.empty())
@@ -147,4 +151,4 @@ def _result(vals):
         ui.note("Lesson learned · Critic (Reflexion)", vals.get("lesson", ""))
     with c2:
         ch = vals.get("changes") or ["No change needed, plan stays on track"]
-        ui.note("Plan update · Planner", " ".join(f"• {c}" for c in ch))
+        ui.note("Plan update · Planner", "\n".join(f"• {c}" for c in ch))

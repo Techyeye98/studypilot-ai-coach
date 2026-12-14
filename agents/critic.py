@@ -6,7 +6,7 @@ import re
 
 from core import audit, llm
 from core.config import CRITIC_MIN_SCORE
-from memory import memory_manager as mem
+from core.tools import use
 from tools.retriever import _words
 
 RUBRIC = ("Score the tutor answer from 0 to 10 using this rubric: faithful to the sources (4 points), answers "
@@ -65,10 +65,7 @@ def reflect_on_quiz(topic: str, result: dict) -> str:
         except Exception as e:
             audit.log("llm_fallback", "critic", error=str(e)[:150])
             lesson = fallback
-    mem.add_reflection(topic, lesson)
+    use("save_lesson", "critic", topic=topic, lesson=lesson)
     audit.log("reflected", "critic", topic=topic, lesson=lesson[:160])
     return lesson
 
-
-def passes(score: float) -> bool:
-    return score >= CRITIC_MIN_SCORE

@@ -15,10 +15,11 @@ Yeh cheezein maine assume ki hain ya Sem 5 report se copy ki hain. Ek baar verif
 - Tele-MANAS helpline 14416 (Govt. of India) safety rule mein hai.
 - Groq model `openai/gpt-oss-120b` sirf optional cloud option hai, test nahi kiya.
 - References (ch. 10) real papers/docs hain, phir bhi guide ka preferred format check kar lo.
-- Index ke page numbers Word mein khol ke check karo (LibreOffice se banaya hai, Word mein 1-2 page shift ho sakta hai).
-- Screenshots 12 Dec 2026 ke live test ke hain (Qwen 2.5 7B).
+- Index, List of Figures aur List of Tables ke page numbers PDF se match karte hain. Word mein .docx kholo toh 1-2 page shift ho sakta hai, isliye print/submit ke liye PDF use karo.
+- Screenshots: home, plan, autopilot, tutor, progress 12 Dec 2026 ke live test ke hain (Qwen 2.5 7B). Notes, Ask Tutor (blocked) aur Safety ke screenshots naye hain (model pe depend nahi karte).
+- Best hai ki submit se pehle laptop pe sab screenshots dobara le lo (Ollama chalu karke): `python docs/build/take_screenshots.py`, phir slides aur report dobara banao (steps `docs/build/README.md` mein).
 
 ## Viva ke liye yaad rakho
 - Model train nahi kiya: pre-trained Qwen 2.5 7B + RAG (notes) + memory (SQLite).
 - Live test mein 6 bugs mile aur fix kiye (report 7.4 mein likha hai).
-- Tests chalane ke liye: `python -m pytest` (22 pass hone chahiye).
+- Tests chalane ke liye: `python -m pytest` (27 pass hone chahiye).

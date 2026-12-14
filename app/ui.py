@@ -167,7 +167,7 @@ section[data-testid="stSidebar"] {{ display: none; }}
 .score .lbl {{ font-size: .78rem; color: {MUTED}; line-height: 1.3; }}
 .score.pass .big {{ color: {GOOD}; }} .score.fail .big {{ color: {WEAK}; }}
 .note {{ background: {SAFFRON_BG}; border: 1px solid #F1DDB2; border-radius: 14px; padding: 14px 16px; font-size: .92rem;
-    line-height: 1.5; position: relative; }}
+    line-height: 1.5; position: relative; white-space: pre-line; }}
 .note .h {{ font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8A5A0B; margin-bottom: 4px; }}
 .note .t {{ font-family: 'JetBrains Mono', monospace; font-size: .7rem; color: #A88B57; margin-top: 6px; }}
 .src {{ display: inline-flex; gap: 6px; align-items: center; font-size: .76rem; background: #F1F6F3; border: 1px solid #DCE9E1;
@@ -272,7 +272,7 @@ def session_rows(items):
         done = it.get("done")
         rows += (f'<div class="row {"done" if done else ""}"><span class="kind {it["kind"]}">{it["kind"]}</span>'
                  f'<span class="t">{e(it["topic"])}</span><span class="m">{it["minutes"]} min</span>'
-                 + (f'<span class="ms ok">check_circle</span>' if done else "") + "</div>")
+                 + ('<span class="ms ok">check_circle</span>' if done else "") + "</div>")
     st.markdown(rows or '<div class="sub">Nothing planned for today.</div>', unsafe_allow_html=True)
 
 
@@ -289,7 +289,7 @@ def loop(active=None, done=()):
 def trace(events):
     out = ""
     for ev in events:
-        bad = "Blocked" in ev["msg"] or "limit" in ev["msg"].lower() or "rewrite" in ev["msg"]
+        bad = any(w in ev["msg"].lower() for w in ("blocked", "limit", "rewrite", "stopped"))
         out += (f'<div class="ev {"bad" if bad else ""}"><div class="a">{e(ev["agent"])}<i>{e(ev["phase"])}</i></div>'
                 f'<div class="x">{e(ev["msg"])}</div></div>')
     st.markdown(f'<div class="trace">{out}</div>', unsafe_allow_html=True)
@@ -320,5 +320,5 @@ def alert(text, ok=False, ic=None):
 
 
 def footer(model):
-    st.markdown(f'<div class="foot"><span>StudyPilot · AI-603 Autonomous &amp; AGI capstone · VNSGU TYBCA (AI &amp; DA)</span>'
+    st.markdown(f'<div class="foot"><span>StudyPilot · AI-603 Autonomous &amp; AGI capstone · VNSGU TYBCA (AI)</span>'
                 f'<span class="mono">{e(model)}</span></div>', unsafe_allow_html=True)

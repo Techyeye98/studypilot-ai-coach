@@ -4,7 +4,7 @@ import random
 import re
 
 from core import audit, llm
-from memory import memory_manager as mem
+from core.tools import use
 from tools.retriever import STOP, get_index
 
 PROMPT = ("Make {n} multiple-choice questions to test understanding of the topic '{topic}' using ONLY these notes."
@@ -59,8 +59,8 @@ def fallback_questions(topic: str, n: int, rng) -> list:
 
 def make_quiz(topic: str, n: int = 5, seed: int = None) -> dict:
     rng = random.Random(seed)
-    text = get_index().topic_text(topic)
-    lessons = [r["lesson"] for r in mem.reflections(topic, limit=2)]
+    text = use("topic_notes", "quiz", topic=topic)
+    lessons = use("past_lessons", "quiz", topic=topic)[:2]
     extra = ("Focus more on these weak points from memory: " + " | ".join(lessons)) if lessons else ""
     questions, source = [], "llm"
     try:
@@ -85,6 +85,6 @@ def grade(quiz: dict, answers: list, save: bool = True) -> dict:
                              "correct": q["options"][q["answer"]], "why": q["why"]})
     score = len(qs) - len(mistakes)
     if save:
-        mem.save_attempt(quiz["topic"], score, len(qs), mistakes)
+        use("save_attempt", "quiz", topic=quiz["topic"], score=score, total=len(qs), mistakes=mistakes)
     audit.log("graded", "quiz", topic=quiz["topic"], score=score, total=len(qs))
     return {"topic": quiz["topic"], "score": score, "total": len(qs), "mistakes": mistakes}

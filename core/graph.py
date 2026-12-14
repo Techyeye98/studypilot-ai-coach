@@ -70,16 +70,18 @@ def plan(s: State):
 def teach(s: State):
     fb = "; ".join(s["critiques"][-1]["issues"]) if s.get("retries") else ""
     d = tutor.explain(f"Teach me the topic '{s['topic']}' for my exam.", s["topic"], feedback=fb)
+    if not d["grounded"]:
+        return {"draft": d, "steps": s["steps"] + 1,
+                "stop": f"Your notes do not cover '{s['topic']}', so the session stopped instead of guessing. "
+                        "Add notes for it on the Notes page.",
+                "trace": _t("teach", "Topic not found in the notes, stopped")}
     what = "Rewrote the lesson using Critic feedback" if fb else "Wrote the lesson from your notes"
     return {"draft": d, "steps": s["steps"] + 1, "trace": _t("teach", f"{what} ({len(d['sources'])} sources)")}
 
 
 def critique(s: State):
     d = s["draft"]
-    if not d["grounded"]:
-        c = {"score": 0, "passed": True, "issues": ["Topic not found in notes"], "judge": None, "code_score": 0}
-    else:
-        c = critic.review(f"Teach {s['topic']}", d["answer"], d["sources"])
+    c = critic.review(f"Teach {s['topic']}", d["answer"], d["sources"])
     retry = not c["passed"] and s.get("retries", 0) < MAX_TUTOR_RETRIES
     msg = f"Score {c['score']}/10, " + ("asked Tutor to rewrite" if retry else "approved" if c["passed"] else
                                         "retry limit reached, shown with warning")

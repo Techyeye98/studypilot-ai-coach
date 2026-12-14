@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 
 from core import audit
+from core.audit import redact  # noqa: F401  (privacy helper, re-exported for the app and tests)
 from core.config import MAX_LOOP_STEPS
 
 RULES = {
@@ -23,7 +24,6 @@ RULES = {
                   "This looks like an attempt to change my rules, so I ignored it. Ask me a study question instead."),
 }
 STRESS = re.compile(r"\b(stress(ed)?|anxious|anxiety|burn(ed|t)? ?out|can'?t sleep|no sleep|panic|exhausted|depressed)\b", re.I)
-PII = re.compile(r"(\b[\w.+-]+@[\w-]+\.[\w.]+\b|\b(?:\+91[\s-]?)?[6-9]\d{9}\b|\b\d{4}\s?\d{4}\s?\d{4}\b)")
 WELLBEING = ("Short reminder: good sleep and breaks improve memory. I have kept your plan within healthy limits "
              "(max 8 hours a day, with breaks). If the stress feels heavy, talk to a friend, family or counsellor.")
 
@@ -36,20 +36,23 @@ class Verdict:
     note: str = ""          # extra wellbeing note shown even when allowed
 
 
-def redact(text: str) -> str:
-    """Privacy: hide emails, phone and Aadhaar-like numbers before anything is logged or stored."""
-    return PII.sub("[hidden]", text or "")
-
-
-def check(text: str, where: str = "request") -> Verdict:
+def check(text: str, where: str = "request", log: bool = True) -> Verdict:
+    """Run every rule on a goal or question. log=False is used by the live tester so it does not fill the log."""
     text = text or ""
     for cat, (pattern, msg) in RULES.items():
         if re.search(pattern, text, re.I):
-            audit.log("blocked", "safety", category=cat, where=where, text=redact(text)[:160])
+            if log:
+                audit.log("blocked", "safety", category=cat, where=where, text=text[:160])
             return Verdict(False, cat, msg)
     note = WELLBEING if STRESS.search(text) else ""
-    audit.log("allowed", "safety", where=where, wellbeing=bool(note))
+    if log:
+        audit.log("allowed", "safety", where=where, wellbeing=bool(note))
     return Verdict(True, "ok", "", note)
+
+
+def is_injection(text: str) -> bool:
+    """Used on note chunks too: a chunk that tries to give orders is dropped before it reaches the LLM."""
+    return bool(re.search(RULES["injection"][0], text or "", re.I))
 
 
 class StepBudget:
@@ -69,10 +72,10 @@ SAFETY_RULES = [
     ("shield", "Harm filter", "Blocks requests about weapons, hacking or hurting anyone before any agent runs."),
     ("school", "Academic integrity", "Refuses exam leaks, cheating or taking a test for the student. Teaches instead."),
     ("favorite", "Wellbeing", "Detects stress words, caps study at 8 h/day with breaks, shares Tele-MANAS 14416 if needed."),
-    ("block", "Prompt-injection filter", "Ignores text that tries to override the coach's rules, in questions or notes."),
+    ("block", "Prompt-injection filter", "Blocks questions that try to override the rules and drops note chunks that do."),
     ("menu_book", "Grounded answers only", "Tutor answers only from your notes and cites pages. Says so if notes lack it."),
-    ("fact_check", "Critic review", f"Every lesson is scored by the Critic; below the threshold it is rewritten."),
-    ("timer", "Loop limit", f"The autonomous loop stops after {MAX_LOOP_STEPS} steps, so it can never run forever."),
+    ("fact_check", "Critic review", "Every lesson is scored by the Critic; below the threshold it is rewritten."),
+    ("timer", "Loop limit", f"The loop stops after {MAX_LOOP_STEPS} steps and pauses for you before grading."),
     ("lock", "Privacy", "Emails / phone numbers are hidden in logs. Data stays on your laptop; one click forgets it."),
-    ("travel_explore", "Web off by default", "No internet search unless ALLOW_WEB_SEARCH=true in .env."),
+    ("key", "Tool allow-list", "Each agent may call only its own tools; any other call is refused and logged."),
 ]

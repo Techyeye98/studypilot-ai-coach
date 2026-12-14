@@ -48,7 +48,7 @@ def page():
     if not ss["chat"]:
         cols = st.columns(len(EXAMPLES))
         for c, ex in zip(cols, EXAMPLES):
-            if c.button(ex, use_container_width=True):
+            if c.button(ex, width="stretch"):
                 ss["pending"] = ex
     for m in ss["chat"]:
         _show(m)

@@ -7,7 +7,7 @@
 | `app/views/` | Har page ki file: Today, Study Plan, Autopilot, Ask Tutor, Progress, Notes, Safety & Log |
 | `core/graph.py` | **Autonomous loop (LangGraph)**: guard → plan → teach → critique (retry) → quiz → [tum answer do] → grade → reflect → replan |
 | `core/llm.py` | LLM switch (ollama / groq / gemini) `.env` se |
-| `core/tools.py` | Tools jo agents use karte hain (search_notes, days_left, topic_mastery...). Har call log hota hai |
+| `core/tools.py` | Tools jo agents use karte hain (search_notes, days_left, topic_mastery, save_lesson...). Har agent ki allow-list hai, har call log hota hai |
 | `core/config.py` | Settings: max loop steps (14), critic min score (7), folders |
 | `core/audit.py` | Audit log `logs/audit.jsonl` |
 | `agents/planner.py` | Goal → day-wise plan, weak topics pehle, spaced revision, mock test; quiz ke baad re-plan |
@@ -20,5 +20,5 @@
 | `tools/retriever.py` | Notes search: TF-IDF (default) ya Chroma + nomic-embed-text |
 | `tools/make_sample_notes.py` | Sample notes PDF banata hai `knowledge/sample_src/ai603_notes.md` se |
 | `knowledge/notes/` | Notes yaha. Sample `AI603_Agentic_AI_Notes.pdf` (12 topics) already hai |
-| `tests/` | 21 pytest tests (fake LLM, Ollama ki zarurat nahi) |
-| `docs/` | Report, PPT, screenshots |
+| `tests/` | 27 pytest tests (fake LLM, Ollama ki zarurat nahi) |
+| `docs/` | Report, PPT, screenshots, viva Q&A. `docs/build/` mein inko banane wali scripts |

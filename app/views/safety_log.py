@@ -27,13 +27,13 @@ def page():
                     for ic, nm, ds in safety.SAFETY_RULES)
     st.markdown(f'<div class="rules">{rules}</div>', unsafe_allow_html=True)
 
-    ui.section("Try the Safety Guard", "Type anything, or pick an example. Nothing is sent to the LLM here.")
+    ui.section("Try the Safety Guard", "Type anything, or pick an example. Nothing is sent to the LLM or written to the log.")
     c1, c2 = st.columns([1, 1.3], gap="large")
     with c1:
         pick = st.radio("Examples", TRY, index=1, label_visibility="collapsed")
         text = st.text_input("Or type your own", "")
     with c2:
-        v = safety.check(text or pick, where="safety tester")
+        v = safety.check(text or pick, where="safety tester", log=False)
         if v.allowed:
             ui.alert("Allowed: this is a normal study request." + (f" {v.note}" if v.note else ""), ok=True)
         else:
@@ -47,7 +47,7 @@ def page():
         df = pd.DataFrame([{"time": r["time"].replace("T", " "), "agent": r.get("agent"), "event": r["event"],
                             "details": json.dumps({k: v for k, v in r.items() if k not in ("time", "agent", "event")},
                                                   ensure_ascii=False)[:160]} for r in shown])
-        st.dataframe(df, hide_index=True, use_container_width=True, height=380)
+        st.dataframe(df, hide_index=True, width="stretch", height=380)
         st.download_button("Download full log (JSONL)", "\n".join(json.dumps(r) for r in rows[::-1]),
                            "audit.jsonl", icon=":material/download:")
     else:

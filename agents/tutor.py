@@ -2,6 +2,7 @@
 If the notes do not cover the question it says so instead of guessing (grounding guard)."""
 import re
 
+from agents.safety import is_injection
 from core import audit, llm
 from core.tools import use
 
@@ -31,6 +32,10 @@ def explain(question: str, topic: str = "", feedback: str = "", lessons=None, k:
     if topic:  # teaching a topic: keep only chunks from that topic's pages when there are any
         same = [h for h in hits if h["topic"].lower() == topic.lower()]
         hits = (same or hits)[:k]
+    poisoned = [h for h in hits if is_injection(h["text"])]
+    if poisoned:   # notes are data, never instructions: skip chunks that try to change the rules
+        audit.log("injection_in_notes", "tutor", dropped=[h["id"] for h in poisoned])
+        hits = [h for h in hits if h not in poisoned]
     if not hits:
         audit.log("not_in_notes", "tutor", question=question[:120])
         return {"answer": NOT_IN_NOTES, "sources": [], "grounded": False, "mode": "refused"}

@@ -28,6 +28,8 @@ def _week(p):
 
 def page():
     p = plan()
+    if st.session_state.get("plan_note"):
+        ui.alert(st.session_state.pop("plan_note"), ok=True, ic="favorite")
     ui.head("Planner agent · task decomposition", "Your goal, turned into a <em>day-wise</em> plan.",
             "The Planner picks the topics from your notes, puts weak ones first, adds spaced revision and a mock "
             "test, and keeps every day within healthy limits. It re-plans by itself after each quiz.", status_chips())
@@ -52,8 +54,7 @@ def page():
                 with st.spinner("Planner agent is building your plan..."):
                     new = planner.make_plan(goal, exam.isoformat(), hours)
                     mem.save_plan(new, "new goal")
-                if v.note:
-                    ui.alert(v.note, ok=True, ic="favorite")
+                st.session_state["plan_note"] = v.note
                 st.rerun()
 
     if not p:

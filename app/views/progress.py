@@ -71,7 +71,7 @@ def page():
             st.rerun()
         return
     avg = sum(m.values()) / len(m) * 100
-    weak = sorted([t for t, v in m.items() if v < 0.6], key=m.get)
+    weak = [t for t, _ in mem.weak_topics()]
     first = atts[0]["score"] / atts[0]["total"] * 100
     last = sum(a["score"] / a["total"] for a in atts[-3:]) / len(atts[-3:]) * 100
     ui.stats([("donut_large", "Average mastery", f"{avg:.0f}<small>%</small>", f"{len(m)} topics tried", avg),
@@ -82,11 +82,11 @@ def page():
     c1, c2 = st.columns([1.15, 1], gap="large")
     with c1, ui.card("mastery"):
         ui.title("bar_chart", "Mastery by topic", "Weighted average of the last three quiz attempts.")
-        st.plotly_chart(_mastery_chart(m), use_container_width=True, theme=None,
+        st.plotly_chart(_mastery_chart(m), theme=None,
                         config={"displayModeBar": False})
     with c2, ui.card("trend"):
         ui.title("show_chart", "Score over time", "Bars = each quiz, line = rolling average.")
-        st.plotly_chart(_trend_chart(atts), use_container_width=True, theme=None,
+        st.plotly_chart(_trend_chart(atts), theme=None,
                         config={"displayModeBar": False})
     ui.section("Lessons the coach learned about you", "Reflexion-style notes. The Tutor and Quiz Master read these next time.")
     refl = mem.reflections(limit=9)
@@ -98,7 +98,7 @@ def page():
     with st.expander("All quiz attempts (episodic memory table)"):
         df = pd.DataFrame(atts)[["ts", "topic", "score", "total", "mistakes", "demo"]]
         df["mistakes"] = df["mistakes"].map(lambda x: len(json.loads(x)) if x and x.startswith("[") else 0)
-        st.dataframe(df.rename(columns={"mistakes": "wrong", "ts": "time"}), hide_index=True, use_container_width=True)
+        st.dataframe(df.rename(columns={"mistakes": "wrong", "ts": "time"}), hide_index=True, width="stretch")
     with st.expander("Privacy: forget everything"):
         st.caption("Deletes all quiz attempts, lessons and plan versions. Your notes are not touched.")
         if st.checkbox("Yes, I understand this cannot be undone") and st.button("Forget all my data", type="primary"):

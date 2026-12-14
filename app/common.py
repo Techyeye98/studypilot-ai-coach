@@ -40,8 +40,14 @@ def progress_counts(p):
     return len(learned & set(p["topics"])), len(p["topics"])
 
 
+@st.cache_data(ttl=20, show_spinner=False)
+def _llm_online(provider: str) -> bool:
+    """Checked at most every 20 s, so an offline Ollama does not add a 2 s wait to every click."""
+    return llm.is_online()
+
+
 def status_chips():
-    online = llm.is_online()
+    online = _llm_online(llm.model_name())
     idx = get_index()
     return [("", f"LLM {llm.model_name()}", "on" if online else "off"),
             ("menu_book", f"{idx.stats()['chunks']} note chunks · {idx.backend}"),

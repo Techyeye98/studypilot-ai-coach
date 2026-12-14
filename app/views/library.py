@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import streamlit as st
 
 import ui
@@ -25,13 +27,15 @@ def page():
         files = st.file_uploader("Notes", type=[x[1:] for x in SUPPORTED], accept_multiple_files=True,
                                  label_visibility="collapsed")
         if files and st.button("Save to library", type="primary", icon=":material/save:"):
+            NOTES_DIR.mkdir(parents=True, exist_ok=True)
             for f in files:
-                (NOTES_DIR / f.name).write_bytes(f.getvalue())
-                audit.log("notes_added", "memory", file=f.name, size=f.size)
+                name = Path(f.name).name             # never write outside the notes folder
+                (NOTES_DIR / name).write_bytes(f.getvalue())
+                audit.log("notes_added", "memory", file=name, size=f.size)
             st.rerun()
         for name in s["files"]:
             c, b = st.columns([5, 1])
-            c.markdown(f'<div class="row"><span class="kind">{name.rsplit(".", 1)[-1]}</span><span class="t">{ui.e(name)}</span></div>',
+            c.markdown(f'<div class="row"><span class="kind">{ui.e(name.rsplit(".", 1)[-1])}</span><span class="t">{ui.e(name)}</span></div>',
                        unsafe_allow_html=True)
             if b.button("", icon=":material/delete:", key=f"del_{name}", help=f"Remove {name}"):
                 (NOTES_DIR / name).unlink(missing_ok=True)

@@ -1,8 +1,19 @@
+# secrets and local settings (never commit)
 .env
+.streamlit/secrets.toml
+
+# Python
 __pycache__/
+*.pyc
 .venv/
-knowledge/chroma_db/
+venv/
+.pytest_cache/
+
+# runtime data created by the app
 memory/*.db
 logs/
 knowledge/chroma_db/
-.streamlit/secrets.toml
+
+# temporary files from the docs build
+docs/build/out/
+~$*

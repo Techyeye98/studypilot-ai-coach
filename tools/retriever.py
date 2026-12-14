@@ -1,5 +1,6 @@
 """Semantic memory: search over the notes. Default TF-IDF (works offline, no setup).
 Set RAG_BACKEND=chroma in .env to use Chroma + Ollama nomic-embed-text embeddings instead."""
+import hashlib
 import re
 
 from core import audit
@@ -43,7 +44,7 @@ class NotesIndex:
         from langchain_ollama import OllamaEmbeddings
         self.emb = OllamaEmbeddings(model=EMBED_MODEL)
         client = chromadb.PersistentClient(path=str(CHROMA_DIR))
-        name = "notes_" + str(abs(hash(_signature(folder))) % 10**8)
+        name = "notes_" + hashlib.md5(repr(_signature(folder)).encode()).hexdigest()[:12]
         self.col = client.get_or_create_collection(name, metadata={"hnsw:space": "cosine"})
         if self.col.count() != len(self.chunks):
             texts = [f"{c['topic']}: {c['text']}" for c in self.chunks]
