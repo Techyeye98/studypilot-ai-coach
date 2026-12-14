@@ -1,0 +1,14 @@
+streamlit>=1.46
+python-dotenv
+pandas
+plotly
+langchain-core
+langgraph
+langchain-ollama
+langchain-groq
+langchain-google-genai
+scikit-learn
+pypdf
+fpdf2
+pytest
+# optional, only for RAG_BACKEND=chroma (local): python -m pip install chromadb

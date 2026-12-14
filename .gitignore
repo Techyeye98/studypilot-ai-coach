@@ -1,0 +1,8 @@
+.env
+__pycache__/
+.venv/
+knowledge/chroma_db/
+memory/*.db
+logs/
+knowledge/chroma_db/
+.streamlit/secrets.toml
